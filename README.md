@@ -12,6 +12,8 @@
 
 **[🔍 Browse Online](https://zie619.github.io/n8n-workflows)** • **[📚 Documentation](#documentation)** • **[🤝 Contributing](#contributing)** • **[📄 License](#license)**
 
+**🌐 Languages:** **English** | [Español](README.es.md) | [中文](CLAUDE_ZH.md)
+
 </div>
 
 ---

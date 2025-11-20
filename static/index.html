@@ -5,6 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>⚡ N8N Workflow Documentation</title>
+  <script src="i18n.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mermaid@10.6.1/dist/mermaid.min.js"></script>
   <style>
     /* Modern CSS Reset and Base */
@@ -165,14 +166,27 @@
       font-size: 0.875rem;
     }
 
-    .theme-toggle {
+    .theme-toggle, .language-selector {
       background: var(--bg-tertiary);
       border: 1px solid var(--border);
       border-radius: 0.5rem;
       padding: 0.5rem 1rem;
       cursor: pointer;
       font-size: 1rem;
+    }
+
+    .theme-toggle {
       margin-left: auto;
+    }
+
+    .language-selector {
+      padding: 0.5rem 0.75rem;
+      appearance: none;
+      background-image: url('data:image/svg+xml;charset=UTF-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>');
+      background-repeat: no-repeat;
+      background-position: right 0.5rem center;
+      background-size: 1rem;
+      padding-right: 2rem;
     }
 
     .results-info {
@@ -717,6 +731,11 @@
             </label>
           </div>
 
+          <select id="languageSelector" class="language-selector">
+            <option value="en">🇬🇧 English</option>
+            <option value="es">🇪🇸 Español</option>
+          </select>
+
           <button id="themeToggle" class="theme-toggle">🌙</button>
         </div>
 
@@ -854,6 +873,7 @@
           complexityFilter: document.getElementById('complexityFilter'),
           categoryFilter: document.getElementById('categoryFilter'),
           activeOnlyFilter: document.getElementById('activeOnly'),
+          languageSelector: document.getElementById('languageSelector'),
           themeToggle: document.getElementById('themeToggle'),
           resultsCount: document.getElementById('resultsCount'),
           workflowGrid: document.getElementById('workflowGrid'),
@@ -905,8 +925,18 @@
       async init() {
         this.setupEventListeners();
         this.setupTheme();
+        this.setupLanguage();
         this.initMermaid();
         await this.loadInitialData();
+      }
+
+      setupLanguage() {
+        // Set initial language selector value
+        this.elements.languageSelector.value = i18n.getLanguage();
+        // Update HTML lang attribute
+        document.documentElement.lang = i18n.getLanguage();
+        // Update all UI text to match current language
+        this.updateUILanguage();
       }
 
       initMermaid() {
@@ -972,9 +1002,19 @@
           this.loadInitialData();
         });
 
+        // Language selector
+        this.elements.languageSelector.addEventListener('change', (e) => {
+          this.changeLanguage(e.target.value);
+        });
+
         // Theme toggle
         this.elements.themeToggle.addEventListener('click', () => {
           this.toggleTheme();
+        });
+
+        // Listen for language changes from i18n
+        window.addEventListener('languageChanged', () => {
+          this.updateUILanguage();
         });
 
         // Modal events
@@ -1056,6 +1096,68 @@
 
       updateThemeToggle(theme) {
         this.elements.themeToggle.textContent = theme === 'dark' ? '☀️' : '🌙';
+      }
+
+      changeLanguage(lang) {
+        i18n.setLanguage(lang);
+      }
+
+      updateUILanguage() {
+        // Update title and subtitle
+        document.querySelector('.title').textContent = i18n.t('app.title');
+        document.querySelector('.subtitle').textContent = i18n.t('app.subtitle');
+
+        // Update stat labels
+        document.querySelectorAll('.stat-label')[0].textContent = i18n.t('stats.workflows');
+        document.querySelectorAll('.stat-label')[1].textContent = i18n.t('stats.categories');
+        document.querySelectorAll('.stat-label')[2].textContent = i18n.t('stats.integrations');
+        document.querySelectorAll('.stat-label')[3].textContent = i18n.t('stats.nodes');
+
+        // Update search placeholder
+        this.elements.searchInput.placeholder = i18n.t('search.placeholder');
+
+        // Update filter labels (trigger, complexity, category)
+        const filterLabels = document.querySelectorAll('.filter-group label');
+        if (filterLabels[0]) filterLabels[0].textContent = i18n.t('filter.trigger');
+        if (filterLabels[1]) filterLabels[1].textContent = i18n.t('filter.complexity');
+        if (filterLabels[2]) filterLabels[2].textContent = i18n.t('filter.category');
+
+        // Update filter options
+        this.updateFilterOptions();
+
+        // Update language selector to current language
+        this.elements.languageSelector.value = i18n.getLanguage();
+
+        // Re-render workflow grid to update all workflow cards
+        this.renderWorkflows();
+      }
+
+      updateFilterOptions() {
+        // Update trigger filter options
+        const triggerOptions = this.elements.triggerFilter.options;
+        triggerOptions[0].text = i18n.t('filter.all');
+        triggerOptions[1].text = i18n.t('filter.webhook');
+        triggerOptions[2].text = i18n.t('filter.schedule');
+        triggerOptions[3].text = i18n.t('filter.manual');
+
+        // Update complexity filter options
+        const complexityOptions = this.elements.complexityFilter.options;
+        complexityOptions[0].text = i18n.t('filter.all');
+        complexityOptions[1].text = i18n.t('filter.low');
+        complexityOptions[2].text = i18n.t('filter.medium');
+        complexityOptions[3].text = i18n.t('filter.high');
+
+        // Update active only label
+        const activeOnlyLabel = document.querySelector('label[for="activeOnly"]');
+        if (activeOnlyLabel) {
+          activeOnlyLabel.innerHTML = `<input type="checkbox" id="activeOnly" ${this.state.filters.activeOnly ? 'checked' : ''}> ${i18n.t('filter.activeOnly')}`;
+          // Reattach event listener
+          document.getElementById('activeOnly').addEventListener('change', (e) => {
+            this.state.filters.activeOnly = e.target.checked;
+            this.state.currentPage = 1;
+            this.resetAndSearch();
+          });
+        }
       }
 
       debounceSearch() {
@@ -1370,18 +1472,18 @@
                             <div class="workflow-meta">
                                 <div class="status-dot ${statusClass}"></div>
                                 <div class="complexity-dot ${complexityClass}"></div>
-                                <span>${workflow.node_count} nodes</span>
+                                <span>${workflow.node_count} ${i18n.t('workflow.nodes')}</span>
                                 <span class="category-badge">${this.escapeHtml(category)}</span>
                             </div>
                             <span class="trigger-badge">${this.escapeHtml(workflow.trigger_type)}</span>
                         </div>
-                        
+
                         <h3 class="workflow-title">${this.escapeHtml(workflow.name)}</h3>
                         <p class="workflow-description">${this.escapeHtml(workflow.description)}</p>
-                        
+
                         ${workflow.integrations.length > 0 ? `
                             <div class="workflow-integrations">
-                                <h4 class="integrations-title">Integrations (${workflow.integrations.length})</h4>
+                                <h4 class="integrations-title">${i18n.t('workflow.integrations')} (${workflow.integrations.length})</h4>
                                 <div class="integrations-list">
                                     ${integrations}
                                     ${moreIntegrations}
@@ -1399,13 +1501,14 @@
 
         // Update stats
         const category = this.getWorkflowCategory(workflow.filename);
+        const statusText = workflow.active ? i18n.t('workflow.active') : i18n.t('workflow.inactive');
         this.elements.modalStats.innerHTML = `
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem;">
-                        <div><strong>Status:</strong> ${workflow.active ? 'Active' : 'Inactive'}</div>
-                        <div><strong>Trigger:</strong> ${workflow.trigger_type}</div>
-                        <div><strong>Complexity:</strong> ${workflow.complexity}</div>
-                        <div><strong>Nodes:</strong> ${workflow.node_count}</div>
-                        <div><strong>Category:</strong> ${this.escapeHtml(category)}</div>
+                        <div><strong>${i18n.t('detail.status')}:</strong> ${statusText}</div>
+                        <div><strong>${i18n.t('detail.trigger')}:</strong> ${workflow.trigger_type}</div>
+                        <div><strong>${i18n.t('detail.complexity')}:</strong> ${workflow.complexity}</div>
+                        <div><strong>${i18n.t('detail.nodeCount')}:</strong> ${workflow.node_count}</div>
+                        <div><strong>${i18n.t('filter.category')}:</strong> ${this.escapeHtml(category)}</div>
                     </div>
                 `;
 
@@ -1415,7 +1518,7 @@
             .map(integration => `<span class="integration-tag">${this.escapeHtml(integration)}</span>`)
             .join(' ');
         } else {
-          this.elements.modalIntegrations.textContent = 'No integrations found';
+          this.elements.modalIntegrations.textContent = i18n.t('workflow.integrations');
         }
 
         // Set download link
